@@ -56,6 +56,31 @@ var _ = Describe("checkHTTPSGet", func() {
 		Eventually(closed.Load).WithTimeout(5 * time.Second).Should(BeEquivalentTo(checks))
 	})
 
+	It("should use HTTP/2", func() {
+		var proto atomic.Value
+		server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			proto.Store(r.Proto)
+			_, _ = w.Write([]byte("ok"))
+		}))
+		server.EnableHTTP2 = true
+		server.StartTLS()
+		defer server.Close()
+
+		// Sanity check: the server really does advertise HTTP/2 via ALPN.
+		Expect(server.TLS.NextProtos).To(ContainElement("h2"))
+
+		u, err := url.Parse(server.URL)
+		Expect(err).NotTo(HaveOccurred())
+		port, err := strconv.Atoi(u.Port())
+		Expect(err).NotTo(HaveOccurred())
+		endpoint := CheckHTTPSEndpoint{Endpoint: config.Endpoint{Hostname: u.Hostname(), Port: port}}
+
+		status, err := checkHTTPSGetFunc(endpoint)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(status).To(Equal("200 OK"))
+		Expect(proto.Load()).To(Equal("HTTP/2.0"))
+	})
+
 	It("should check an IPv6 literal endpoint", func() {
 		listener, err := net.Listen("tcp", "[::1]:0")
 		if err != nil {
