@@ -168,6 +168,9 @@ var _ Runner = &checkHTTPSGet{}
 func checkHTTPSGetFunc(endpoint CheckHTTPSEndpoint) (string, error) {
 	tr := &http.Transport{
 		TLSClientConfig: &tls.Config{InsecureSkipVerify: true}, // #nosec G402 -- connection check only, no sensitive data
+		// A custom TLSClientConfig disables HTTP/2 by default, so it has to be enabled explicitly
+		// to behave like a standard client.
+		ForceAttemptHTTP2: true,
 		// A new transport is created for every check, so pooled connections would never be reused
 		// and would stay open until closed by the peer.
 		DisableKeepAlives: true,
