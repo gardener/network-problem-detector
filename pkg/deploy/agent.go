@@ -185,10 +185,8 @@ func (ac *AgentDeployConfig) buildDaemonSet(serviceAccountName string, hostNetwo
 
 	typ := corev1.HostPathDirectoryOrCreate
 	ds := &appsv1.DaemonSet{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      name,
-			Namespace: common.NamespaceKubeSystem,
-		},
+		Name:      name,
+		Namespace: common.NamespaceKubeSystem,
 		Spec: appsv1.DaemonSetSpec{
 			RevisionHistoryLimit: new(int32(5)),
 			Selector:             &metav1.LabelSelector{MatchLabels: labels},
@@ -263,10 +261,8 @@ func (ac *AgentDeployConfig) buildDaemonSet(serviceAccountName string, hostNetwo
 							},
 						},
 						LivenessProbe: &corev1.Probe{
-							ProbeHandler: corev1.ProbeHandler{
-								TCPSocket: &corev1.TCPSocketAction{
-									Port: intstr.FromInt(int(portHTTP)),
-								},
+							TCPSocket: &corev1.TCPSocketAction{
+								Port: intstr.FromInt32(portHTTP),
 							},
 						},
 						Ports: []corev1.ContainerPort{
